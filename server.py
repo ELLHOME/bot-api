@@ -1168,6 +1168,8 @@ def _tg_set_mode(chat_id: str, mode: str) -> None:
 
 
 def handle_tg_update(update: dict) -> None:
+    if _fitness_tg and _fitness_tg(update):
+        return
     # нажали кнопку режима
     cq = update.get("callback_query")
     if cq:
@@ -1285,6 +1287,17 @@ except Exception as _e:          # pragma: no cover
     FITNESS_READY, FITNESS_ERROR = False, str(_e)
     print(f"⚠️ Фитнес-анализ не подключился: {_e}")
 
+# Аккаунты Силуэтики: вход через этого же бота и синхронизация данных.
+_fitness_tg = None
+try:
+    import fitness_account as _fitness_account
+    app.include_router(_fitness_account.build_router(rate_ok=_rate_ok, client_ip=_client_ip, tg_api=_tg_api))
+    _fitness_tg = _fitness_account.handle_tg
+    ACCOUNTS_READY, ACCOUNTS_ERROR = _fitness_account.ENABLED, ""
+except Exception as _e:          # pragma: no cover
+    ACCOUNTS_READY, ACCOUNTS_ERROR = False, str(_e)
+    print(f"⚠️ Аккаунты Силуэтики не подключились: {_e}")
+
 
 class Msg(BaseModel):
     role: str
@@ -1317,6 +1330,7 @@ def health():
         "natal": {"ready": NATAL_READY, "error": NATAL_ERROR},
         "english": {"ready": ENGLISH_READY, "error": ENGLISH_ERROR},
         "fitness": {"ready": FITNESS_READY, "error": FITNESS_ERROR},
+        "accounts": {"ready": ACCOUNTS_READY, "error": ACCOUNTS_ERROR},
     }
 
 
